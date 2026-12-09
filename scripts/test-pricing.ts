@@ -3,25 +3,26 @@ import test from "node:test";
 import { MODEL_PRICING, calculateCost, getModelName, normalizeModelId } from "../src/lib/pricing";
 import { calculateSnapshot, extractSessionData } from "../src/lib/usage-collector";
 
-test("the active MiniMax catalog lists Flash first and M3 only", () => {
+test("the active MiniMax catalog lists Flash, M4, and M3", () => {
   const models = MODEL_PRICING.filter((model) => model.id.startsWith("minimax/"));
   assert.deepEqual(models.map((model) => model.id), [
-    "minimax/MiniMax-M3.1-Flash", "minimax/MiniMax-M3",
+    "minimax/MiniMax-M3.1-Flash", "minimax/MiniMax-M4", "minimax/MiniMax-M3",
   ]);
   assert.equal(normalizeModelId("minimax"), models[0].id);
-  assert.deepEqual(models.map((model) => model.contextWindow), [1000000, 1000000]);
-  assert.deepEqual(models.map((model) => model.cacheReadPricePerMillion), [0.015, 0.06]);
+  assert.deepEqual(models.map((model) => model.contextWindow), [1000000, 1000000, 1000000]);
+  assert.deepEqual(models.map((model) => model.cacheReadPricePerMillion), [0.015, 0.05, 0.06]);
   assert.ok(models.every((model) => model.cacheWritePricePerMillion === undefined));
 });
 
 test("current MiniMax IDs resolve without falling back to default pricing", () => {
   for (const [model, cost, name] of [
     ["MiniMax-M3.1-Flash", 0.75, "MiniMax M3.1 Flash"],
+    ["MiniMax-M4", 3.9, "MiniMax M4"],
     ["MiniMax-M3", 1.5, "MiniMax M3"],
   ] as const) {
     for (const id of [model, model.toLowerCase(), `minimax/${model}`, `minimax/${model.toLowerCase()}`]) {
       assert.equal(normalizeModelId(id), `minimax/${model}`);
-      assert.equal(calculateCost(id, 1000000, 1000000), cost);
+      assert.ok(Math.abs(calculateCost(id, 1000000, 1000000) - cost) < 1e-10);
       assert.equal(getModelName(id), name);
     }
   }

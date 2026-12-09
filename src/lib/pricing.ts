@@ -79,6 +79,14 @@ export const MODEL_PRICING: ModelPricing[] = [
     contextWindow: 1000000,
   },
   {
+    id: "minimax/MiniMax-M4",
+    name: "MiniMax M4",
+    inputPricePerMillion: 0.80,
+    outputPricePerMillion: 3.10,
+    cacheReadPricePerMillion: 0.05,
+    contextWindow: 1000000,
+  },
+  {
     id: "minimax/MiniMax-M3",
     name: "MiniMax M3",
     // Standard rates for requests with <=512k input tokens. Session totals do
@@ -176,6 +184,9 @@ export function normalizeModelId(modelId: string): string {
     "MiniMax-M3.1-Flash": "minimax/MiniMax-M3.1-Flash",
     "minimax-m3.1-flash": "minimax/MiniMax-M3.1-Flash",
     "minimax/minimax-m3.1-flash": "minimax/MiniMax-M3.1-Flash",
+    "MiniMax-M4": "minimax/MiniMax-M4",
+    "minimax-m4": "minimax/MiniMax-M4",
+    "minimax/minimax-m4": "minimax/MiniMax-M4",
     "MiniMax-M3": "minimax/MiniMax-M3",
     "minimax-m3": "minimax/MiniMax-M3",
     "minimax/minimax-m3": "minimax/MiniMax-M3",
