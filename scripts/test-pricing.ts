@@ -71,3 +71,26 @@ test("the collector normalizes session IDs and costs aggregates without mutating
   assert.ok(Math.abs(snapshots[2].cost - 1.4) < 1e-10);
   assert.deepEqual(status, original);
 });
+
+test("the collector prices gateway M4 sessions separately from direct MiniMax", () => {
+  const recent = [
+    { model: "minimax-m4", selectedModel: "aihubmix-other/minimax-m4" },
+    { model: "MiniMax-M4", selectedModel: "minimax/MiniMax-M4" },
+    { model: "minimax/minimax-m4", selectedModel: "openrouter/minimax/minimax-m4" },
+  ].map((model, index) => ({
+    ...model,
+    key: String(index),
+    inputTokens: 1_000_000,
+    outputTokens: 1_000_000,
+  }));
+  const sessions = extractSessionData({ sessions: { byAgent: [{ agentId: "main", recent }] } });
+  const snapshots = calculateSnapshot(sessions, 0).map(({ model, cost }) => [model, Math.round(cost * 100)]);
+  assert.deepEqual(snapshots, [
+    ["aihubmix/minimax-m4", 429],
+    ["minimax/MiniMax-M4", 390],
+    ["openrouter/minimax/minimax-m4", 390],
+  ]);
+  assert.equal(normalizeModelId("MiniMax-M3", "aihubmix-other/minimax-m4"), "minimax/MiniMax-M3");
+  assert.equal(getModelName("aihubmix-other/minimax-m4"), "MiniMax M4 (AIHubMix)");
+  assert.ok(Math.abs(calculateCost("openrouter/minimax/minimax-m4", 1_000_000, 1_000_000) - 3.9) < 1e-10);
+});

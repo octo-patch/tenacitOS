@@ -66,7 +66,7 @@ export function extractSessionData(status: any): SessionData[] {
         agentId,
         sessionKey: session.key,
         sessionId: session.sessionId,
-        model: normalizeModelId(session.model || "unknown"),
+        model: normalizeModelId(session.model || "unknown", session.selectedModel),
         inputTokens: session.inputTokens || 0,
         outputTokens: session.outputTokens || 0,
         totalTokens: session.totalTokens || 0,

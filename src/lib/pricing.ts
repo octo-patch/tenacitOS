@@ -1,7 +1,7 @@
 /**
  * OpenClaw Model Pricing
  * Based on OpenRouter and Anthropic pricing as of Feb 2026
- * MiniMax direct API rates refreshed in October 2026.
+ * MiniMax gateway rates refreshed in December 2026.
  * All prices in USD per million tokens
  */
 
@@ -97,6 +97,25 @@ export const MODEL_PRICING: ModelPricing[] = [
     cacheReadPricePerMillion: 0.06,
     contextWindow: 1000000,
   },
+  // Published gateway prices are independent of the MiniMax direct API.
+  // https://aihubmix.com/model/minimax-m4
+  {
+    id: "aihubmix/minimax-m4",
+    name: "MiniMax M4 (AIHubMix)",
+    inputPricePerMillion: 0.88,
+    outputPricePerMillion: 3.41,
+    cacheReadPricePerMillion: 0.055,
+    contextWindow: 1000000,
+  },
+  // https://openrouter.ai/minimax/minimax-m4
+  {
+    id: "openrouter/minimax/minimax-m4",
+    name: "MiniMax M4 (OpenRouter)",
+    inputPricePerMillion: 0.80,
+    outputPricePerMillion: 3.10,
+    cacheReadPricePerMillion: 0.05,
+    contextWindow: 1000000,
+  },
 ];
 
 // Keep historical session IDs and their existing estimates out of the active catalog.
@@ -119,6 +138,24 @@ const LEGACY_MODEL_PRICING: ModelPricing[] = [
   },
 ];
 
+// The AIHubMix OpenClaw plugin uses protocol-specific provider names.
+const gatewayM4Ids = new Map([
+  ["aihubmix/minimax-m4", "aihubmix/minimax-m4"],
+  ["aihubmix-openai/minimax-m4", "aihubmix/minimax-m4"],
+  ["aihubmix-anthropic/minimax-m4", "aihubmix/minimax-m4"],
+  ["aihubmix-other/minimax-m4", "aihubmix/minimax-m4"],
+  ["openrouter/minimax/minimax-m4", "openrouter/minimax/minimax-m4"],
+]);
+
+function findPricing(modelId: string): ModelPricing | undefined {
+  const id = modelId.toLowerCase().startsWith("minimax")
+    ? normalizeModelId(modelId)
+    : gatewayM4Ids.get(modelId) ?? modelId;
+  return [...MODEL_PRICING, ...LEGACY_MODEL_PRICING].find(
+    (model) => model.id === id || model.alias === id
+  );
+}
+
 /**
  * Calculate cost for a given model and token usage
  */
@@ -127,12 +164,7 @@ export function calculateCost(
   inputTokens: number,
   outputTokens: number
 ): number {
-  const normalizedId = modelId.toLowerCase().startsWith("minimax")
-    ? normalizeModelId(modelId)
-    : modelId;
-  const pricing = [...MODEL_PRICING, ...LEGACY_MODEL_PRICING].find(
-    (p) => p.id === normalizedId || p.alias === normalizedId
-  );
+  const pricing = findPricing(modelId);
 
   if (!pricing) {
     console.warn(`Unknown model: ${modelId}, using default pricing`);
@@ -152,19 +184,22 @@ export function calculateCost(
  * Get human-readable model name
  */
 export function getModelName(modelId: string): string {
-  const normalizedId = modelId.toLowerCase().startsWith("minimax")
-    ? normalizeModelId(modelId)
-    : modelId;
-  const pricing = [...MODEL_PRICING, ...LEGACY_MODEL_PRICING].find(
-    (p) => p.id === normalizedId || p.alias === normalizedId
-  );
+  const pricing = findPricing(modelId);
   return pricing?.name || modelId;
 }
 
 /**
  * Normalize model ID (handle aliases and different formats)
  */
-export function normalizeModelId(modelId: string): string {
+export function normalizeModelId(modelId: string, selectedModel?: string): string {
+  // OpenClaw status reports the provider-local model and, on newer hosts,
+  // the selected provider-qualified reference. Use it when it matches that model.
+  const reference = typeof selectedModel === "string" && selectedModel.endsWith(`/${modelId}`)
+    ? selectedModel
+    : modelId;
+  const gateway = gatewayM4Ids.get(reference);
+  if (gateway) return gateway;
+
   // Handle short aliases and OpenClaw format (without provider prefix)
   const aliasMap: Record<string, string> = {
     // Short aliases

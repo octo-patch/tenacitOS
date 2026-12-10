@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0",
     "lint": "eslint",
-    "test:pricing": "tsc --module commonjs --target ES2020 --esModuleInterop --skipLibCheck --outDir node_modules/.cache/pricing-tests scripts/test-pricing.ts && node --test node_modules/.cache/pricing-tests/scripts/test-pricing.js"
+    "test:pricing": "tsc --module commonjs --target ES2020 --esModuleInterop --skipLibCheck --outDir node_modules/.cache/pricing-tests scripts/test-pricing.ts && node node_modules/.cache/pricing-tests/scripts/test-pricing.js"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
